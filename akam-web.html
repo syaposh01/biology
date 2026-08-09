@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akam Web — Biology & Human</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,450;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+  :root{
+    --bg: #0a1410;
+    --bg-deep: #060b09;
+    --panel: #0f1d18;
+    --panel-2: #132821;
+    --line: rgba(237,234,224,0.12);
+    --line-strong: rgba(237,234,224,0.22);
+    --text: #edeae0;
+    --muted: #8fa89c;
+    --accent: #52e3a4;
+    --accent-dim: rgba(82,227,164,0.35);
+    --accent2: #ff6b4a;
+    --accent2-dim: rgba(255,107,74,0.35);
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Space Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-kurdish: 'Noto Sans Arabic', sans-serif;
+  }
+
+  /* ============ KURDISH SORANI (RTL) MODE ============ */
+  body.lang-ku{ direction: rtl; }
+  body.lang-ku, body.lang-ku *{ font-family: var(--font-kurdish) !important; }
+  body.lang-ku .anime-title, body.lang-ku .section-head h2, body.lang-ku .closing h2{ letter-spacing:0; font-weight:600; }
+  body.lang-ku .eyebrow::before{ order:2; }
+  body.lang-ku .decoder-panel::before{ display:none; }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+  }
+
+  ::selection{ background: var(--accent); color:#06120d; }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 60% 40% at 15% 8%, rgba(82,227,164,0.08), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 90% 15%, rgba(255,107,74,0.06), transparent 60%),
+      radial-gradient(ellipse 70% 60% at 50% 100%, rgba(82,227,164,0.05), transparent 60%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  #particle-canvas{
+    position:fixed; inset:0;
+    z-index:0;
+    pointer-events:none;
+    opacity:0.6;
+  }
+
+  /* ============ PRELOADER / 3D LAUNCHER ============ */
+  #preloader{
+    position:fixed; inset:0;
+    background: var(--bg-deep);
+    z-index:9999;
+    display:flex; align-items:center; justify-content:center;
+    perspective: 1200px;
+  }
+  #helix-stage{ position:relative; width:260px; height:260px; transform-style: preserve-3d; }
+  .rung{
+    position:absolute; top:50%; left:50%;
+    width:110px; height:2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform-style: preserve-3d;
+    opacity:0;
+    box-shadow: 0 0 10px var(--accent-dim);
+  }
+  .rung .node{ position:absolute; top:50%; width:9px; height:9px; border-radius:50%; background: var(--accent); transform:translateY(-50%); box-shadow: 0 0 8px var(--accent); }
+  .rung .node.b{ right:0; background: var(--accent2); box-shadow:0 0 8px var(--accent2); }
+  .rung .node.a{ left:0; }
+
+  #preloader-label{
+    position:absolute; bottom:14%; left:50%; transform:translateX(-50%);
+    font-family: var(--font-mono); font-size:11px; letter-spacing:0.35em; text-transform:uppercase;
+    color: var(--muted); opacity:0;
+  }
+
+  /* ============ AMBIENT HERO HELIX ============ */
+  #ambient-helix{ position:absolute; top:0; right:-40px; width:340px; height:100%; perspective:1000px; pointer-events:none; opacity:0; }
+  #ambient-stage{ position:relative; width:100%; height:100%; transform-style:preserve-3d; }
+  .a-rung{ position:absolute; left:50%; width:90px; height:1.5px; background:linear-gradient(90deg, rgba(82,227,164,0.7), rgba(255,107,74,0.7)); transform-style:preserve-3d; }
+  .a-rung .node{ position:absolute; top:50%; width:6px; height:6px; border-radius:50%; background:var(--accent); transform:translateY(-50%); }
+  .a-rung .node.b{ right:0; background:var(--accent2); }
+  .a-rung .node.a{ left:0; }
+
+  /* ============ FLOATING 3D ATOM OBJECTS ============ */
+  .atom{
+    position:absolute; width:120px; height:120px;
+    perspective:600px; pointer-events:none; z-index:1; opacity:0.85;
+  }
+  .atom-core{ position:relative; width:100%; height:100%; transform-style:preserve-3d; }
+  .nucleus{
+    position:absolute; top:50%; left:50%; width:12px; height:12px; margin:-6px;
+    border-radius:50%; background:var(--accent); box-shadow:0 0 16px var(--accent);
+  }
+  .orbit{
+    position:absolute; top:50%; left:50%; width:110px; height:110px; margin:-55px;
+    border:1px solid var(--line-strong); border-radius:50%;
+    transform-style:preserve-3d;
+  }
+  .orbit .electron{
+    position:absolute; top:-3px; left:50%; width:6px; height:6px; margin-left:-3px;
+    border-radius:50%; background:var(--accent2); box-shadow:0 0 8px var(--accent2);
+  }
+  .orbit.o1{ transform: rotateX(70deg); }
+  .orbit.o2{ transform: rotateX(70deg) rotateZ(60deg); }
+  .orbit.o3{ transform: rotateX(70deg) rotateZ(120deg); }
+
+  /* ============ LAYOUT ============ */
+  header, main, footer{ position:relative; z-index:2; }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 28px 6vw; border-bottom:1px solid var(--line);
+    position:sticky; top:0; background:rgba(10,20,16,0.75); backdrop-filter:blur(10px);
+    z-index:50;
+  }
+  .brand{ display:flex; flex-direction:column; line-height:1; opacity:0; }
+  .brand .mark{ font-family: var(--font-display); font-weight:700; font-size:22px; letter-spacing:0.04em; }
+  .brand .mark span{ color:var(--accent); }
+  .brand .sub{ font-family: var(--font-mono); font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+  nav{ display:flex; gap:34px; opacity:0; }
+  nav a{ font-family: var(--font-mono); font-size:12px; letter-spacing:0.08em; color:var(--muted); text-decoration:none; position:relative; padding-bottom:4px; transition: color .3s ease; }
+  nav a::after{ content:""; position:absolute; left:0; bottom:0; width:0%; height:1px; background:var(--accent); transition:width .35s ease; }
+  nav a:hover{ color:var(--text); }
+  nav a:hover::after{ width:100%; }
+
+  .lang-switch{
+    display:flex; align-items:center; gap:0;
+    border:1px solid var(--line-strong);
+    opacity:0; margin-left:28px;
+  }
+  body.lang-ku .lang-switch{ margin-left:0; margin-right:28px; }
+  .lang-switch button{
+    font-family: var(--font-mono) !important;
+    font-size:11px; letter-spacing:0.08em; text-transform:uppercase;
+    background:transparent; border:none; color:var(--muted);
+    padding:8px 14px; cursor:pointer; transition: background .3s ease, color .3s ease;
+  }
+  .lang-switch button.active{ background:var(--accent); color:#06120d; }
+  .lang-switch button:not(.active):hover{ color:var(--text); }
+
+  /* ============ HERO ============ */
+  .hero{ position:relative; min-height:88vh; display:flex; align-items:center; padding: 0 6vw; overflow:hidden; }
+  .hero-inner{ max-width:760px; position:relative; z-index:2; }
+  .eyebrow{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.35em; text-transform:uppercase; color:var(--accent); display:flex; align-items:center; gap:10px; margin-bottom:22px; opacity:0; }
+  .eyebrow::before{ content:""; width:26px; height:1px; background:var(--accent); }
+
+  .anime-title{ font-family: var(--font-display); font-weight:600; font-size: clamp(38px, 6.2vw, 78px); line-height:1.04; letter-spacing:-0.01em; }
+  .anime-title .line{ overflow:hidden; display:block; }
+  .anime-title .char{ display:inline-block; opacity:0; transform: translateY(60px) rotateX(40deg); transform-origin: 50% 100%; }
+
+  .hero p.lede{ margin-top:28px; max-width:520px; font-size:16px; line-height:1.75; color:var(--muted); opacity:0; transform:translateY(16px); }
+
+  .hero-cta{ margin-top:38px; display:flex; align-items:center; gap:22px; opacity:0; transform:translateY(16px); }
+  .btn{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; background:var(--accent); color:#06120d; border:none; padding:15px 28px; cursor:pointer; position:relative; overflow:hidden; transition: transform .35s ease, box-shadow .35s ease; }
+  .btn:hover{ transform:translateY(-2px) scale(1.03); box-shadow:0 12px 26px -12px var(--accent-dim); }
+  .btn-ghost{ font-family:var(--font-mono); font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text); text-decoration:none; border-bottom:1px solid var(--line-strong); padding-bottom:4px; transition: border-color .3s ease, color .3s ease; }
+  .btn-ghost:hover{ color:var(--accent); border-color:var(--accent); }
+
+  .specimen-strip{ margin-top:64px; display:flex; flex-wrap:wrap; gap:0; border-top:1px solid var(--line); opacity:0; transform:translateY(20px); }
+  .specimen{ flex:1; min-width:150px; padding:18px 22px 0 0; border-right:1px solid var(--line); }
+  .specimen:last-child{ border-right:none; }
+  .specimen .num{ font-family:var(--font-display); font-weight:600; font-size:26px; color:var(--text); }
+  .specimen .num span{ color:var(--accent); }
+  .specimen .lbl{ font-family:var(--font-mono); font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+
+  /* ============ GENERIC SECTION HEAD ============ */
+  .section{ padding: 130px 6vw; position:relative; }
+  .section-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:40px; margin-bottom:64px; border-bottom:1px solid var(--line); padding-bottom:28px; flex-wrap:wrap; }
+  .section-head h2{ font-family:var(--font-display); font-weight:600; font-size: clamp(28px, 3.6vw, 44px); max-width:560px; line-height:1.15; }
+  .section-head h2 .line{ overflow:hidden; display:block; }
+  .section-head h2 .char{ display:inline-block; opacity:0; transform:translateY(50px) rotateX(35deg); transform-origin:50% 100%; }
+  .section-head p{ max-width:340px; color:var(--muted); font-size:14px; line-height:1.7; }
+
+  /* ============ FIELDS ============ */
+  .field-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .field-card{ background:var(--panel); padding:38px 32px; position:relative; transition: background .4s ease; transform-style:preserve-3d; will-change:transform; }
+  .field-card:hover{ background:var(--panel-2); }
+  .field-card .tag{ font-family:var(--font-mono); font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:var(--accent2); }
+  .field-card h3{ font-family:var(--font-display); font-weight:600; font-size:24px; margin-top:16px; margin-bottom:14px; }
+  .field-card p{ color:var(--muted); font-size:14px; line-height:1.7; }
+  .field-card .glyph{ position:absolute; top:34px; right:32px; width:34px; height:34px; border:1px solid var(--line-strong); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .field-card .glyph::after{ content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); transition: transform .4s ease; }
+  .field-card:hover .glyph::after{ transform:scale(1.6); }
+
+  /* ============ ANATOMY SECTION ============ */
+  .anatomy-wrap{ display:grid; grid-template-columns: 340px 1fr; gap:70px; align-items:center; }
+  .anatomy-figure{ position:relative; display:flex; justify-content:center; }
+  .anatomy-figure svg{ width:100%; max-width:300px; height:auto; overflow:visible; }
+  .organ-node{ cursor:pointer; }
+  .organ-node circle.pulse-ring{ animation: pulse-ring 2.4s ease-out infinite; transform-origin:center; }
+  .organ-node circle.core-dot{ filter:drop-shadow(0 0 6px var(--accent)); }
+  @keyframes pulse-ring{
+    0%{ opacity:0.9; transform:scale(0.4); }
+    80%{ opacity:0; transform:scale(2.6); }
+    100%{ opacity:0; transform:scale(2.6); }
+  }
+  .organ-label{
+    position:absolute; font-family:var(--font-mono); font-size:10px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--accent); background:var(--panel); border:1px solid var(--line-strong); padding:5px 10px;
+    white-space:nowrap; opacity:0; transform:translateY(6px); transition:opacity .3s ease, transform .3s ease;
+    pointer-events:none;
+  }
+  .organ-node:hover + .organ-label, .organ-label.show{ opacity:1; transform:translateY(0); }
+
+  .system-grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .system-card{ background:var(--panel); padding:26px 26px; display:flex; gap:16px; align-items:flex-start; transition:background .35s ease; }
+  .system-card:hover{ background:var(--panel-2); }
+  .system-card .idx{ font-family:var(--font-mono); font-size:11px; color:var(--accent2); letter-spacing:0.08em; padding-top:3px; }
+  .system-card h4{ font-family:var(--font-display); font-size:17px; font-weight:600; margin-bottom:6px; }
+  .system-card p{ font-size:13px; color:var(--muted); line-height:1.6; }
+
+  /* ============ GENETICS DECODER ============ */
+  .genetics-wrap{ display:grid; grid-template-columns: 1fr 1fr; gap:70px; align-items:center; }
+  .decoder-panel{ background:var(--panel); border:1px solid var(--line); padding:34px; position:relative; overflow:hidden; }
+  .decoder-panel::before{ content:"SEQUENCE.READ"; position:absolute; top:14px; right:18px; font-family:var(--font-mono); font-size:9px; letter-spacing:0.2em; color:var(--muted); }
+  .decoder-line{ font-family:var(--font-mono); font-size:15px; letter-spacing:0.08em; line-height:2.2; color:var(--muted); }
+  .decoder-line .base{ display:inline-block; transition:color .15s ease; }
+  .decoder-line .base.A{ color:var(--accent); }
+  .decoder-line .base.T{ color:var(--accent2); }
+  .decoder-line .base.C{ color:#7fb8e8; }
+  .decoder-line .base.G{ color:#e8c15a; }
+  .decoder-cursor{ display:inline-block; width:8px; height:16px; background:var(--accent); animation:blink 0.9s step-end infinite; vertical-align:middle; margin-left:4px; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .helix-mini{ position:relative; width:100%; height:340px; perspective:900px; }
+  .helix-mini-stage{ position:relative; width:100%; height:100%; transform-style:preserve-3d; }
+
+  /* ============ TIMELINE ============ */
+  .timeline{ position:relative; padding-left:40px; }
+  .timeline-line{ position:absolute; left:6px; top:0; bottom:0; width:1px; background:var(--line); }
+  .timeline-line-fill{ position:absolute; left:6px; top:0; width:1px; height:0%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .timeline-item{ position:relative; padding-bottom:56px; opacity:0; transform:translateX(-20px); }
+  .timeline-item:last-child{ padding-bottom:0; }
+  .timeline-dot{ position:absolute; left:-40px; top:4px; width:13px; height:13px; border-radius:50%; background:var(--bg); border:2px solid var(--accent); }
+  .timeline-year{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.15em; color:var(--accent2); text-transform:uppercase; }
+  .timeline-item h4{ font-family:var(--font-display); font-size:21px; font-weight:600; margin:8px 0 8px; }
+  .timeline-item p{ color:var(--muted); font-size:14px; line-height:1.7; max-width:560px; }
+
+  /* ============ CLOSING / FOOTER ============ */
+  .closing{ padding: 110px 6vw; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:30px; position:relative; }
+  .closing h2{ font-family:var(--font-display); font-weight:600; font-size:clamp(26px, 3.2vw, 40px); max-width:480px; line-height:1.2; }
+  .closing h2 em{ color:var(--accent); font-style:italic; font-weight:450; }
+
+  footer{ padding: 28px 6vw 40px; display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-family:var(--font-mono); font-size:11px; letter-spacing:0.05em; flex-wrap:wrap; gap:12px; }
+  footer a{ color:var(--muted); text-decoration:none; }
+  footer a:hover{ color:var(--accent); }
+
+  @media (max-width: 860px){
+    .field-grid{ grid-template-columns:1fr; }
+    .system-grid{ grid-template-columns:1fr; }
+    .anatomy-wrap{ grid-template-columns:1fr; }
+    .genetics-wrap{ grid-template-columns:1fr; }
+    .specimen-strip{ flex-direction:column; }
+    .specimen{ border-right:none; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:14px; }
+    #ambient-helix{ display:none; }
+    .atom{ display:none; }
+    nav{ display:none; }
+    .closing{ flex-direction:column; align-items:flex-start; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- ============ PRELOADER ============ -->
+  <div id="preloader">
+    <div id="helix-stage"></div>
+    <div id="preloader-label">Assembling molecular structure</div>
+  </div>
+
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="brand">
+      <div class="mark">AKAM <span>WEB</span></div>
+      <div class="sub">Biology &amp; Human</div>
+    </div>
+    <nav>
+      <a href="#anatomy" id="navAnatomy">Anatomy</a>
+      <a href="#fields" id="navFields">Fields</a>
+      <a href="#genetics" id="navGenetics">Genetics</a>
+      <a href="#timeline" id="navTimeline">Discoveries</a>
+    </nav>
+    <div class="lang-switch" id="langSwitch">
+      <button type="button" data-lang="en" class="active">EN</button>
+      <button type="button" data-lang="ku">کوردی</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="discover">
+      <div id="ambient-helix"><div id="ambient-stage"></div></div>
+      <div class="atom" id="atom1" style="top:14%; left:6%;"></div>
+      <div class="hero-inner">
+        <div class="eyebrow" id="eyebrowText">Est. cellular curiosity</div>
+        <h1 class="anime-title" id="animeTitle">
+          <span class="line">Discover the Secrets</span>
+          <span class="line">of <em>Life</em></span>
+        </h1>
+        <p class="lede" id="ledeText">
+          Welcome to Akam Web — a field guide to the living world. From the folding
+          of a single protein to the architecture of the human mind, we explore
+          biology and human science as the most intricate design ever produced
+          by nature itself.
+        </p>
+        <div class="hero-cta">
+          <button class="btn" id="exploreBtn">Begin Exploring</button>
+          <a href="#anatomy" class="btn-ghost" id="ctaAnatomyLink">View Human Anatomy</a>
+        </div>
+        <div class="specimen-strip" id="specimenStrip">
+          <div class="specimen"><div class="num">37.2<span>T</span></div><div class="lbl" id="spec1">Cells in the human body</div></div>
+          <div class="specimen"><div class="num"><span>20</span>,000</div><div class="lbl" id="spec2">Protein-coding genes</div></div>
+          <div class="specimen"><div class="num">86<span>B</span></div><div class="lbl" id="spec3">Neurons in the brain</div></div>
+          <div class="specimen"><div class="num">3.2<span>B</span></div><div class="lbl" id="spec4">DNA base pairs</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HUMAN ANATOMY ============ -->
+    <section class="section" id="anatomy">
+      <div class="atom" id="atom2" style="top:6%; right:4%;"></div>
+      <div class="section-head">
+        <h2 id="anatomyHead"><span class="line">One body, eleven systems,</span><span class="line">working in silent unison.</span></h2>
+        <p id="anatomyHeadP">Hover the glowing nodes on the figure to trace where each major system lives inside the human body.</p>
+      </div>
+      <div class="anatomy-wrap">
+        <div class="anatomy-figure">
+          <svg viewBox="0 0 300 520" fill="none">
+            <!-- schematic body outline -->
+            <circle cx="150" cy="55" r="38" stroke="rgba(237,234,224,0.25)" stroke-width="1.5"/>
+            <path d="M150 93 L150 130" stroke="rgba(237,234,224,0.25)" stroke-width="1.5"/>
+            <path d="M95 260 C90 180 105 135 150 130 C195 135 210 180 205 260 L205 330 C205 340 195 345 185 345 L185 380 L200 470 L175 470 L162 400 L150 400 L138 400 L125 470 L100 470 L115 380 L115 345 C105 345 95 340 95 330 Z"
+                  stroke="rgba(237,234,224,0.25)" stroke-width="1.5"/>
+            <path d="M95 165 L45 240 L55 255" stroke="rgba(237,234,224,0.25)" stroke-width="1.5"/>
+            <path d="M205 165 L255 240 L245 255" stroke="rgba(237,234,224,0.25)" stroke-width="1.5"/>
+
+            <!-- organ nodes -->
+            <g class="organ-node" id="organBrain" data-label="Nervous System — Brain">
+              <circle class="pulse-ring" cx="150" cy="55" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+              <circle class="core-dot" cx="150" cy="55" r="4" fill="var(--accent)"/>
+            </g>
+            <g class="organ-node" id="organLungs" data-label="Respiratory System — Lungs">
+              <circle class="pulse-ring" cx="128" cy="185" r="9" fill="none" stroke="var(--accent2)" stroke-width="1.5"/>
+              <circle class="core-dot" cx="128" cy="185" r="4" fill="var(--accent2)"/>
+            </g>
+            <g class="organ-node" id="organHeart" data-label="Circulatory System — Heart">
+              <circle class="pulse-ring" cx="160" cy="195" r="9" fill="none" stroke="var(--accent2)" stroke-width="1.5"/>
+              <circle class="core-dot" cx="160" cy="195" r="4" fill="var(--accent2)"/>
+            </g>
+            <g class="organ-node" id="organStomach" data-label="Digestive System — Stomach">
+              <circle class="pulse-ring" cx="145" cy="255" r="9" fill="none" stroke="#e8c15a" stroke-width="1.5"/>
+              <circle class="core-dot" cx="145" cy="255" r="4" fill="#e8c15a"/>
+            </g>
+            <g class="organ-node" id="organPelvis" data-label="Skeletal System — Pelvis">
+              <circle class="pulse-ring" cx="150" cy="335" r="9" fill="none" stroke="#7fb8e8" stroke-width="1.5"/>
+              <circle class="core-dot" cx="150" cy="335" r="4" fill="#7fb8e8"/>
+            </g>
+          </svg>
+        </div>
+        <div class="system-grid">
+          <div class="system-card"><span class="idx">01</span><div><h4 id="sys1h">Skeletal System</h4><p id="sys1p">206 bones forming the body's structural frame and mineral reserve.</p></div></div>
+          <div class="system-card"><span class="idx">02</span><div><h4 id="sys2h">Muscular System</h4><p id="sys2p">Over 600 muscles generating every movement, from a heartbeat to a sprint.</p></div></div>
+          <div class="system-card"><span class="idx">03</span><div><h4 id="sys3h">Circulatory System</h4><p id="sys3p">A closed loop of vessels moving oxygen and nutrients through the body.</p></div></div>
+          <div class="system-card"><span class="idx">04</span><div><h4 id="sys4h">Respiratory System</h4><p id="sys4p">Roughly 20,000 breaths a day exchanging oxygen for carbon dioxide.</p></div></div>
+          <div class="system-card"><span class="idx">05</span><div><h4 id="sys5h">Digestive System</h4><p id="sys5p">A 9-metre tract that breaks food down into usable energy.</p></div></div>
+          <div class="system-card"><span class="idx">06</span><div><h4 id="sys6h">Nervous System</h4><p id="sys6p">Brain, spinal cord, and nerves relaying signals at up to 120 m/s.</p></div></div>
+          <div class="system-card"><span class="idx">07</span><div><h4 id="sys7h">Endocrine System</h4><p id="sys7p">Glands releasing hormones that regulate growth, mood, and metabolism.</p></div></div>
+          <div class="system-card"><span class="idx">08</span><div><h4 id="sys8h">Immune System</h4><p id="sys8p">A defense network of cells that identifies and neutralizes threats.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FIELDS ============ -->
+    <section class="section" id="fields">
+      <div class="section-head">
+        <h2 id="fieldsHead"><span class="line">Six lenses on the same</span><span class="line">living system.</span></h2>
+        <p id="fieldsHeadP">Each field below is a different scale of magnification — zoom in far enough and biology becomes chemistry; zoom out far enough and it becomes behavior.</p>
+      </div>
+      <div class="field-grid">
+        <div class="field-card"><span class="tag" id="f1tag">Molecular</span><div class="glyph"></div><h3 id="f1h">Cell Biology</h3><p id="f1p">The membrane, the nucleus, the mitochondria — the smallest unit that can still be called alive.</p></div>
+        <div class="field-card"><span class="tag" id="f2tag">Hereditary</span><div class="glyph"></div><h3 id="f2h">Genetics</h3><p id="f2p">How four chemical letters, arranged and rearranged, write the instructions for every organism on Earth.</p></div>
+        <div class="field-card"><span class="tag" id="f3tag">Structural</span><div class="glyph"></div><h3 id="f3h">Human Anatomy</h3><p id="f3p">Bone, muscle, and organ systems mapped as the load-bearing architecture of the body.</p></div>
+        <div class="field-card"><span class="tag" id="f4tag">Electrical</span><div class="glyph"></div><h3 id="f4h">Neuroscience</h3><p id="f4p">Eighty-six billion neurons firing in patterns that somehow add up to a thought.</p></div>
+        <div class="field-card"><span class="tag" id="f5tag">Functional</span><div class="glyph"></div><h3 id="f5h">Physiology</h3><p id="f5p">The living machinery of breath, circulation, and digestion, and how each system keeps the others alive.</p></div>
+        <div class="field-card"><span class="tag" id="f6tag">Historical</span><div class="glyph"></div><h3 id="f6h">Evolution</h3><p id="f6p">Billions of years of trial and error, written into every strand of DNA alive today.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ GENETICS DECODER ============ -->
+    <section class="section" id="genetics">
+      <div class="section-head">
+        <h2 id="geneticsHead"><span class="line">Every trait, written in</span><span class="line">a four-letter alphabet.</span></h2>
+        <p id="geneticsHeadP">A, T, C, and G pair up across the double helix to encode the instructions for building and running a human body.</p>
+      </div>
+      <div class="genetics-wrap">
+        <div class="decoder-panel">
+          <div class="decoder-line" id="decoderLine"></div>
+        </div>
+        <div class="helix-mini"><div class="helix-mini-stage" id="helixMiniStage"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ DISCOVERIES TIMELINE ============ -->
+    <section class="section" id="timeline">
+      <div class="section-head">
+        <h2 id="timelineHead"><span class="line">A short history of</span><span class="line">understanding ourselves.</span></h2>
+        <p id="timelineHeadP">Milestones that reshaped how humanity reads the code of life.</p>
+      </div>
+      <div class="timeline">
+        <div class="timeline-line"></div>
+        <div class="timeline-line-fill" id="timelineFill"></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-year">1865</div><h4 id="tl1h">Mendel's Laws of Inheritance</h4><p id="tl1p">Gregor Mendel's pea-plant experiments reveal that traits pass between generations in predictable, discrete units.</p></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-year">1869</div><h4 id="tl2h">DNA Is Isolated</h4><p id="tl2p">Friedrich Miescher identifies a new acidic substance from cell nuclei, which he calls "nuclein."</p></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-year">1953</div><h4 id="tl3h">The Double Helix</h4><p id="tl3p">Watson and Crick describe DNA's spiraling twin-strand structure, building on Rosalind Franklin's X-ray data.</p></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-year">2003</div><h4 id="tl4h">The Human Genome Project</h4><p id="tl4p">Researchers complete a full map of the roughly 3.2 billion base pairs in human DNA.</p></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-year">2012</div><h4 id="tl5h">CRISPR Gene Editing</h4><p id="tl5p">A bacterial immune mechanism is repurposed into a precise, programmable tool for editing DNA.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ CLOSING ============ -->
+    <section class="closing">
+      <div class="atom" id="atom3" style="bottom:0%; right:8%;"></div>
+      <h2 id="closingHead">Life is the most complex system<br>we've ever tried to <em>understand</em>.</h2>
+      <a href="#anatomy" class="btn-ghost" id="closingCta">Start with human anatomy</a>
+    </section>
+  </main>
+
+  <footer>
+    <span id="footer1">© 2026 Akam Web — Biology &amp; Human</span>
+    <span id="footer2">Made for the curious</span>
+  </footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ---------- TRANSLATIONS (English / Kurdish Sorani) ---------- */
+const TRANSLATIONS = {
+  en: {
+    navAnatomy:"Anatomy", navFields:"Fields", navGenetics:"Genetics", navTimeline:"Discoveries",
+    eyebrowText:"Est. cellular curiosity",
+    heroTitleLines:["Discover the Secrets","of <em>Life</em>"],
+    ledeText:"Welcome to Akam Web — a field guide to the living world. From the folding of a single protein to the architecture of the human mind, we explore biology and human science as the most intricate design ever produced by nature itself.",
+    exploreBtn:"Begin Exploring", ctaAnatomyLink:"View Human Anatomy",
+    spec1:"Cells in the human body", spec2:"Protein-coding genes", spec3:"Neurons in the brain", spec4:"DNA base pairs",
+    anatomyHead:["One body, eleven systems,","working in silent unison."],
+    anatomyHeadP:"Hover the glowing nodes on the figure to trace where each major system lives inside the human body.",
+    organBrain:"Nervous System — Brain", organLungs:"Respiratory System — Lungs", organHeart:"Circulatory System — Heart", organStomach:"Digestive System — Stomach", organPelvis:"Skeletal System — Pelvis",
+    sys1h:"Skeletal System", sys1p:"206 bones forming the body's structural frame and mineral reserve.",
+    sys2h:"Muscular System", sys2p:"Over 600 muscles generating every movement, from a heartbeat to a sprint.",
+    sys3h:"Circulatory System", sys3p:"A closed loop of vessels moving oxygen and nutrients through the body.",
+    sys4h:"Respiratory System", sys4p:"Roughly 20,000 breaths a day exchanging oxygen for carbon dioxide.",
+    sys5h:"Digestive System", sys5p:"A 9-metre tract that breaks food down into usable energy.",
+    sys6h:"Nervous System", sys6p:"Brain, spinal cord, and nerves relaying signals at up to 120 m/s.",
+    sys7h:"Endocrine System", sys7p:"Glands releasing hormones that regulate growth, mood, and metabolism.",
+    sys8h:"Immune System", sys8p:"A defense network of cells that identifies and neutralizes threats.",
+    fieldsHead:["Six lenses on the same","living system."],
+    fieldsHeadP:"Each field below is a different scale of magnification — zoom in far enough and biology becomes chemistry; zoom out far enough and it becomes behavior.",
+    f1tag:"Molecular", f1h:"Cell Biology", f1p:"The membrane, the nucleus, the mitochondria — the smallest unit that can still be called alive.",
+    f2tag:"Hereditary", f2h:"Genetics", f2p:"How four chemical letters, arranged and rearranged, write the instructions for every organism on Earth.",
+    f3tag:"Structural", f3h:"Human Anatomy", f3p:"Bone, muscle, and organ systems mapped as the load-bearing architecture of the body.",
+    f4tag:"Electrical", f4h:"Neuroscience", f4p:"Eighty-six billion neurons firing in patterns that somehow add up to a thought.",
+    f5tag:"Functional", f5h:"Physiology", f5p:"The living machinery of breath, circulation, and digestion, and how each system keeps the others alive.",
+    f6tag:"Historical", f6h:"Evolution", f6p:"Billions of years of trial and error, written into every strand of DNA alive today.",
+    geneticsHead:["Every trait, written in","a four-letter alphabet."],
+    geneticsHeadP:"A, T, C, and G pair up across the double helix to encode the instructions for building and running a human body.",
+    timelineHead:["A short history of","understanding ourselves."],
+    timelineHeadP:"Milestones that reshaped how humanity reads the code of life.",
+    tl1h:"Mendel's Laws of Inheritance", tl1p:"Gregor Mendel's pea-plant experiments reveal that traits pass between generations in predictable, discrete units.",
+    tl2h:"DNA Is Isolated", tl2p:'Friedrich Miescher identifies a new acidic substance from cell nuclei, which he calls "nuclein."',
+    tl3h:"The Double Helix", tl3p:"Watson and Crick describe DNA's spiraling twin-strand structure, building on Rosalind Franklin's X-ray data.",
+    tl4h:"The Human Genome Project", tl4p:"Researchers complete a full map of the roughly 3.2 billion base pairs in human DNA.",
+    tl5h:"CRISPR Gene Editing", tl5p:"A bacterial immune mechanism is repurposed into a precise, programmable tool for editing DNA.",
+    closingHead:"Life is the most complex system<br>we've ever tried to <em>understand</em>.",
+    closingCta:"Start with human anatomy",
+    footer1:"© 2026 Akam Web — Biology &amp; Human", footer2:"Made for the curious",
+    preloaderLabel:"Assembling molecular structure"
+  },
+  ku: {
+    navAnatomy:"ئەندامناسی", navFields:"بوارەکان", navGenetics:"جینەتیک", navTimeline:"دۆزینەوەکان",
+    eyebrowText:"دەستپێکی سەرنجڕاکێشی خانەیی",
+    heroTitleLines:["نهێنیەکانی ژیان","بدۆزەرەوە"],
+    ledeText:"بەخێربێیت بۆ ئاکام وێب، ڕێبەرێکی گەڕان بەناو جیهانی زیندووەکاندا. لە چڕبوونەوەی یەک پرۆتینەوە بگرە تا پێکهاتەی مێشکی مرۆڤ، ئێمە زیندەزانی و زانستی مرۆڤ دەخوێنینەوە وەک ئاڵۆزترین دیزاینی سروشت.",
+    exploreBtn:"دەستپێکردنی گەڕان", ctaAnatomyLink:"ئەندامناسی مرۆڤ ببینە",
+    spec1:"خانە لە لەشی مرۆڤدا", spec2:"جینی کۆدکەری پرۆتین", spec3:"نۆرۆن لە مێشکدا", spec4:"جووتە بنەماکانی DNA",
+    anatomyHead:["یەک لەش، یازدە سیستەم،","بە ئاشتی و هاوکاری کاردەکەن."],
+    anatomyHeadP:"مۆسک ببە بەسەر خاڵە ڕووناکەکانی وێنەکەدا بۆ دۆزینەوەی شوێنی هەر سیستەمێکی سەرەکی لەناو لەشی مرۆڤدا.",
+    organBrain:"سیستەمی دەماری — مێشک", organLungs:"سیستەمی هەناسەدان — سییەکان", organHeart:"سیستەمی خوێنگەڕان — دڵ", organStomach:"سیستەمی گەوارش — گەدە", organPelvis:"سیستەمی ئێسقان — لەگەن",
+    sys1h:"سیستەمی ئێسقان", sys1p:"206 ئێسک پێکهێنەری چوارچێوەی جەستە و کۆگای کانزایین.",
+    sys2h:"سیستەمی ماسولکە", sys2p:"زیاتر لە 600 ماسولکە هەموو جوڵەیەک بەرهەم دەهێنن، لە لێدانی دڵەوە بگرە تا ڕاکردن.",
+    sys3h:"سیستەمی خوێنگەڕان", sys3p:"چەمکێکی داخراوی خوێنبەر کە ئۆکسجین و خۆراک بەناو لەشدا دەگوازێتەوە.",
+    sys4h:"سیستەمی هەناسەدان", sys4p:"نزیکەی 20,000 هەناسە لە ڕۆژێکدا بۆ ئاڵوگۆڕی ئۆکسجین و کاربۆن دای ئۆکسایید.",
+    sys5h:"سیستەمی گەوارش", sys5p:"لوولەیەکی 9 مەترەیی کە خواردن دەکاتە وزەی بەکارهێنراو.",
+    sys6h:"سیستەمی دەماری", sys6p:"مێشک، مۆخی پشت و دەمارەکان نامە بە خێرایی تا 120 مەتر/چرکە دەگوازنەوە.",
+    sys7h:"سیستەمی هۆرمۆنی", sys7p:"ژێدەرەکان هۆرمۆن بڵاو دەکەنەوە کە گەشە، دەروون و میتابۆلیزم ڕێک دەخەن.",
+    sys8h:"سیستەمی بەرگری", sys8p:"تۆڕێکی بەرگری کە هەڕەشەکان دەناسێتەوە و لاڕایان دەکات.",
+    fieldsHead:["شەش دیدگا بۆ هەمان","سیستەمی زیندوو."],
+    fieldsHeadP:"هەر بوارێکی خوارەوە ئاستێکی جیاوازی گەورەکردنە — ئەگەر زۆر نزیک ببیتەوە، زیندەزانی دەبێتە کیمیا؛ ئەگەر دووربکەویتەوە، دەبێتە ڕەفتار.",
+    f1tag:"مۆلیکیولی", f1h:"خانەزانی", f1p:"پەردە، ناوکە، میتۆکۆندریا — بچووکترین یەکە کە هێشتا بە زیندوو ناودەبردرێت.",
+    f2tag:"میراتی", f2h:"جینەتیک", f2p:"چۆن چوار پیتی کیمیایی، بە ڕیزبەندی جیاجیا، ڕێنماییەکانی هەموو زیندەوەرێک لەسەر زەوی دەنووسنەوە.",
+    f3tag:"پێکهاتەیی", f3h:"ئەندامناسی مرۆڤ", f3p:"ئێسک، ماسولکە و سیستەمی ئەندامەکان وەک پێکهاتەی هەڵگری جەستە نەخشەکێشراون.",
+    f4tag:"کارەبایی", f4h:"دەمارزانی", f4p:"هەشتا و شەش ملیار نۆرۆن بە شێوازێک دەجوڵێنەوە کە دەبنە بیرکردنەوە.",
+    f5tag:"کارکردنی", f5h:"فیزیۆلۆژیا", f5p:"ئامێری زیندووی هەناسەدان، خوێنگەڕان و گەوارش، و چۆن هەر سیستەمێک ئەوی تر زیندوو ڕادەگرێت.",
+    f6tag:"مێژوویی", f6h:"پەرەسەندن", f6p:"ملیاران ساڵ هەوڵدان و هەڵە، نووسراوە لەناو هەر تەلێکی DNA ی ئەمڕۆ.",
+    geneticsHead:["هەر تایبەتمەندییەک، نووسراوە","بە ئەلفوبێیەکی چوار پیتی."],
+    geneticsHeadP:"A و T و C و G جووت دەبن لە دووکەرەسیای دووانەدا بۆ کۆدکردنی ڕێنماییەکانی دروستکردن و ڕاخستنی لەشی مرۆڤ.",
+    timelineHead:["مێژوویەکی کورت بۆ","تێگەیشتن لە خۆمان."],
+    timelineHeadP:"خاڵە گرنگەکانی مێژوویی کە شێوازی خوێندنەوەی مرۆڤایەتی بۆ کۆدی ژیانیان گۆڕی.",
+    tl1h:"یاساکانی میراتگری مێندڵ", tl1p:"تاقیکردنەوەکانی گرێگۆر مێندڵ لەسەر ڕووەکی نۆک دەریدەخات کە تایبەتمەندییەکان بە یەکەی جیاواز و پێشبینیکراو لەنێوان نەوەکاندا دەگوازرێنەوە.",
+    tl2h:"DNA جیاکرایەوە", tl2p:'فریدریش میشێر ماددەیەکی ترشاوی نوێ لە ناوکی خانەکاندا دەدۆزێتەوە کە ناوی لێدەنێت "نیوکلین".',
+    tl3h:"دووکەرەسیای دووانە", tl3p:"واتسۆن و کریک پێکهاتەی مارپێچی دووانەی DNA ڕوون دەکەنەوە، بەپشتبەستن بە داتای تیشکی ئێکسی ڕۆزالیند فرانکلین.",
+    tl4h:"پڕۆژەی جینۆمی مرۆڤ", tl4p:"توێژەران نەخشەیەکی تەواو بۆ نزیکەی 3.2 ملیار جووتە بنچینەکانی DNA ی مرۆڤ تەواو دەکەن.",
+    tl5h:"دەستکاریکردنی جین بە CRISPR", tl5p:"میکانیزمێکی بەرگری بەکتریا دەگۆڕدرێت بۆ ئامرازێکی وردوباریک و بەرنامەپێدراو بۆ دەستکاریکردنی DNA.",
+    closingHead:"ژیان ئاڵۆزترین سیستەمە<br>کە هەوڵمان داوە <em>تێی بگەین</em>.",
+    closingCta:"دەستپێبکە بە ئەندامناسی مرۆڤ",
+    footer1:"© 2026 ئاکام وێب — زیندەزانی و مرۆڤ", footer2:"دروستکراوە بۆ کنجاوەکان",
+    preloaderLabel:"کۆکردنەوەی پێکهاتەی مۆلیکیولی"
+  }
+};
+
+let currentLang = 'en';
+
+function rebuildHeadingLines(heading, lines){
+  heading.innerHTML = lines.map(l => `<span class="line">${l}</span>`).join('');
+  splitHeadingChars(heading);
+  gsap.fromTo(heading.querySelectorAll('.char'),
+    { opacity:0, y:30, rotateX:25 },
+    { opacity:1, y:0, rotateX:0, duration:0.5, stagger:0.014, ease:'power3.out' }
+  );
+}
+
+function applyLanguage(lang){
+  const t = TRANSLATIONS[lang];
+  currentLang = lang;
+  document.documentElement.setAttribute('lang', lang);
+  document.body.classList.toggle('lang-ku', lang === 'ku');
+
+  // simple text swaps
+  const simpleIds = ['navAnatomy','navFields','navGenetics','navTimeline','eyebrowText','exploreBtn',
+    'ctaAnatomyLink','spec1','spec2','spec3','spec4','anatomyHeadP','organBrain','organLungs','organHeart',
+    'organStomach','organPelvis','sys1h','sys1p','sys2h','sys2p','sys3h','sys3p','sys4h','sys4p','sys5h','sys5p',
+    'sys6h','sys6p','sys7h','sys7p','sys8h','sys8p','fieldsHeadP','f1tag','f1h','f1p','f2tag','f2h','f2p',
+    'f3tag','f3h','f3p','f4tag','f4h','f4p','f5tag','f5h','f5p','f6tag','f6h','f6p','geneticsHeadP',
+    'timelineHeadP','tl1h','tl1p','tl2h','tl2p','tl3h','tl3p','tl4h','tl4p','tl5h','tl5p','closingCta',
+    'preloaderLabel'];
+  simpleIds.forEach(id => {
+    const el = document.getElementById(id);
+    if(el && t[id] !== undefined){
+      if(id.startsWith('organ')){ el.setAttribute('data-label', t[id]); }
+      else { el.textContent = t[id]; }
+    }
+  });
+
+  // footer (contains an entity, use innerHTML)
+  document.getElementById('footer1').innerHTML = t.footer1;
+  document.getElementById('footer2').textContent = t.footer2;
+
+  // ledeText — plain paragraph, safe as textContent
+  document.getElementById('ledeText').textContent = t.ledeText;
+
+  // closing headline has inline <em> and <br>
+  document.getElementById('closingHead').innerHTML = t.closingHead;
+
+  // multi-line anime headings — rebuild + re-animate
+  rebuildHeadingLines(document.getElementById('animeTitle'), t.heroTitleLines);
+  rebuildHeadingLines(document.getElementById('anatomyHead'), t.anatomyHead);
+  rebuildHeadingLines(document.getElementById('fieldsHead'), t.fieldsHead);
+  rebuildHeadingLines(document.getElementById('geneticsHead'), t.geneticsHead);
+  rebuildHeadingLines(document.getElementById('timelineHead'), t.timelineHead);
+
+  // toggle switch button state
+  document.querySelectorAll('.lang-switch button').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+  });
+}
+
+function initLangSwitch(){
+  document.querySelectorAll('.lang-switch button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lang = btn.getAttribute('data-lang');
+      if(lang !== currentLang) applyLanguage(lang);
+    });
+  });
+}
+
+/* ---------- PARTICLE BACKGROUND (bioluminescent spores) ---------- */
+(function particles(){
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, dots = [];
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = document.body.scrollHeight;
+  }
+  function init(){
+    resize();
+    const count = Math.min(70, Math.floor(w / 22));
+    dots = Array.from({length: count}, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 1.6 + 0.6,
+      vy: -(Math.random() * 0.25 + 0.05),
+      vx: (Math.random() - 0.5) * 0.15,
+      a: Math.random() * 0.5 + 0.15,
+      c: Math.random() > 0.5 ? '82,227,164' : '255,107,74'
+    }));
+  }
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    dots.forEach(d => {
+      d.x += d.vx; d.y += d.vy;
+      if(d.y < -10) d.y = h + 10;
+      if(d.x < -10) d.x = w + 10;
+      if(d.x > w+10) d.x = -10;
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${d.c},${d.a})`;
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', resize);
+  init(); tick();
+})();
+
+/* ---------- DNA HELIX BUILDER (shared) ---------- */
+function buildHelix(container, count, rungClass){
+  const rungs = [];
+  for(let i=0; i<count; i++){
+    const rung = document.createElement('div');
+    rung.className = rungClass;
+    const a = document.createElement('div'); a.className = 'node a';
+    const b = document.createElement('div'); b.className = 'node b';
+    rung.appendChild(a); rung.appendChild(b);
+    container.appendChild(rung);
+    rungs.push(rung);
+  }
+  return rungs;
+}
+
+/* ---------- ATOM OBJECT BUILDER ---------- */
+function buildAtom(el){
+  const core = document.createElement('div');
+  core.className = 'atom-core';
+  core.innerHTML = `
+    <div class="nucleus"></div>
+    <div class="orbit o1"><div class="electron"></div></div>
+    <div class="orbit o2"><div class="electron"></div></div>
+    <div class="orbit o3"><div class="electron"></div></div>`;
+  el.appendChild(core);
+  gsap.to(core, { rotateY: 360, duration: 14 + Math.random()*6, ease:'none', repeat:-1 });
+  gsap.to(core, { rotateX: 20, duration: 5, ease:'sine.inOut', yoyo:true, repeat:-1 });
+  gsap.to(el, { y: 24, duration: 4 + Math.random()*2, ease:'sine.inOut', yoyo:true, repeat:-1 });
+}
+
+/* ---------- PRELOADER 3D LAUNCHER ---------- */
+function runPreloader(){
+  const stage = document.getElementById('helix-stage');
+  const count = 14;
+  const rungs = buildHelix(stage, count, 'rung');
+  rungs.forEach((rung, i) => {
+    gsap.set(rung, { x:'-50%', y:(i - count/2) * 17, rotateY: i*28, transformOrigin:'50% 50%' });
+  });
+  const tl = gsap.timeline({
+    onComplete: () => {
+      gsap.to('#preloader', { opacity:0, duration:0.9, ease:'power2.inOut', onComplete:() => {
+        document.getElementById('preloader').style.display = 'none';
+        revealHero();
+      }});
+    }
+  });
+  tl.to('#helix-stage', { rotateY:360, duration:2.6, ease:'none' }, 0);
+  rungs.forEach((rung, i) => {
+    tl.fromTo(rung, { opacity:0, scaleX:0 }, { opacity:1, scaleX:1, duration:0.45, ease:'back.out(2)' }, 0.05*i);
+  });
+  tl.to('#preloader-label', { opacity:1, duration:0.5 }, 0.3);
+  tl.to({}, { duration:0.4 });
+}
+
+/* ---------- AMBIENT HERO HELIX ---------- */
+function buildAmbientHelix(){
+  const stage = document.getElementById('ambient-stage');
+  const count = 22;
+  const rungs = buildHelix(stage, count, 'a-rung');
+  rungs.forEach((rung, i) => {
+    gsap.set(rung, { x:'-50%', top:(i/count)*100 + '%', rotateY: i*26, transformOrigin:'50% 50%' });
+  });
+  gsap.to('#ambient-stage', { rotateY:360, duration:22, ease:'none', repeat:-1 });
+  gsap.to('#ambient-helix', { opacity:1, duration:1.5, delay:0.4 });
+}
+
+/* ---------- MINI HELIX (genetics section) ---------- */
+function buildMiniHelix(){
+  const stage = document.getElementById('helixMiniStage');
+  const count = 16;
+  const rungs = buildHelix(stage, count, 'a-rung');
+  rungs.forEach((rung, i) => {
+    gsap.set(rung, { x:'-50%', top:(i/count)*100 + '%', rotateY: i*24, transformOrigin:'50% 50%' });
+  });
+  gsap.to(stage, { rotateY:360, duration:16, ease:'none', repeat:-1 });
+}
+
+/* ---------- ANIME-STYLE HEADING SPLIT + REVEAL (generic) ---------- */
+function splitHeadingChars(heading){
+  const lines = heading.querySelectorAll('.line');
+  lines.forEach(line => {
+    const frag = document.createDocumentFragment();
+    line.childNodes.forEach(node => {
+      if(node.nodeType === 3){
+        node.textContent.split('').forEach(ch => {
+          const span = document.createElement('span');
+          span.className = 'char';
+          span.textContent = ch === ' ' ? '\u00A0' : ch;
+          frag.appendChild(span);
+        });
+      } else if(node.nodeType === 1){
+        node.textContent.split('').forEach(ch => {
+          const span = document.createElement('span');
+          span.className = 'char';
+          span.style.color = 'var(--accent)';
+          span.style.fontStyle = 'italic';
+          span.textContent = ch === ' ' ? '\u00A0' : ch;
+          frag.appendChild(span);
+        });
+      }
+    });
+    line.innerHTML = '';
+    line.appendChild(frag);
+  });
+}
+
+function animateTitle(){
+  const title = document.getElementById('animeTitle');
+  splitHeadingChars(title);
+  gsap.to(title.querySelectorAll('.char'), { opacity:1, y:0, rotateX:0, duration:0.7, stagger:0.028, ease:'power3.out' });
+}
+
+function initSectionHeadingReveals(){
+  document.querySelectorAll('.section-head h2').forEach(h => {
+    splitHeadingChars(h);
+    ScrollTrigger.create({
+      trigger: h,
+      start: 'top 85%',
+      once: true,
+      onEnter: () => {
+        gsap.to(h.querySelectorAll('.char'), { opacity:1, y:0, rotateX:0, duration:0.6, stagger:0.018, ease:'power3.out' });
+      }
+    });
+  });
+}
+
+/* ---------- HERO REVEAL SEQUENCE ---------- */
+function revealHero(){
+  buildAmbientHelix();
+  buildMiniHelix();
+  buildAtom(document.getElementById('atom1'));
+  buildAtom(document.getElementById('atom2'));
+  buildAtom(document.getElementById('atom3'));
+
+  const tl = gsap.timeline();
+  tl.to('.brand', { opacity:1, duration:0.6, ease:'power2.out' })
+    .to('nav', { opacity:1, duration:0.6, ease:'power2.out' }, '-=0.4')
+    .to('.lang-switch', { opacity:1, duration:0.6, ease:'power2.out' }, '-=0.4')
+    .to('.eyebrow', { opacity:1, duration:0.5 }, '-=0.2')
+    .add(() => animateTitle(), '-=0.1')
+    .to('.hero p.lede', { opacity:1, y:0, duration:0.8, ease:'power3.out' }, '-=0.3')
+    .to('.hero-cta', { opacity:1, y:0, duration:0.7, ease:'power3.out' }, '-=0.5')
+    .to('.specimen-strip', { opacity:1, y:0, duration:0.8, ease:'power3.out' }, '-=0.4');
+}
+
+/* ---------- SCROLL REVEALS (cards) ---------- */
+function initCardReveals(){
+  gsap.utils.toArray('.field-card, .system-card').forEach((card, i) => {
+    gsap.set(card, { opacity:0, y:24 });
+    ScrollTrigger.create({
+      trigger: card, start:'top 92%', once:true,
+      onEnter: () => gsap.to(card, { opacity:1, y:0, duration:0.7, ease:'power3.out', delay:(i%4)*0.05 })
+    });
+  });
+
+  const closing = document.querySelector('.closing h2');
+  gsap.set(closing, { opacity:0, y:24 });
+  ScrollTrigger.create({
+    trigger: closing, start:'top 90%', once:true,
+    onEnter: () => gsap.to(closing, { opacity:1, y:0, duration:0.9, ease:'power3.out' })
+  });
+
+  gsap.set('.decoder-panel, .helix-mini', { opacity:0, y:24 });
+  ScrollTrigger.create({
+    trigger: '#genetics', start:'top 75%', once:true,
+    onEnter: () => gsap.to('.decoder-panel, .helix-mini', { opacity:1, y:0, duration:0.8, stagger:0.15, ease:'power3.out' })
+  });
+
+  gsap.set('.anatomy-figure, .system-grid', { opacity:0, y:24 });
+  ScrollTrigger.create({
+    trigger: '#anatomy', start:'top 70%', once:true,
+    onEnter: () => gsap.to('.anatomy-figure, .system-grid', { opacity:1, y:0, duration:0.8, stagger:0.15, ease:'power3.out' })
+  });
+}
+
+/* ---------- 3D TILT ON CARDS (action interaction) ---------- */
+function initTilt(){
+  const cards = document.querySelectorAll('.field-card, .system-card');
+  cards.forEach(card => {
+    const qx = gsap.quickTo(card, 'rotationY', { duration:0.5, ease:'power3.out' });
+    const qy = gsap.quickTo(card, 'rotationX', { duration:0.5, ease:'power3.out' });
+    card.style.transformPerspective = 700;
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      qx(px * 10);
+      qy(-py * 10);
+    });
+    card.addEventListener('mouseleave', () => { qx(0); qy(0); });
+  });
+}
+
+/* ---------- ORGAN LABEL TOOLTIPS ---------- */
+function initOrganLabels(){
+  const wrap = document.querySelector('.anatomy-figure');
+  const nodes = document.querySelectorAll('.organ-node');
+  const label = document.createElement('div');
+  label.className = 'organ-label';
+  wrap.appendChild(label);
+  nodes.forEach(node => {
+    node.addEventListener('mouseenter', (e) => {
+      label.textContent = node.getAttribute('data-label');
+      label.classList.add('show');
+      const bbox = node.getBoundingClientRect();
+      const wbox = wrap.getBoundingClientRect();
+      label.style.left = (bbox.left - wbox.left + 16) + 'px';
+      label.style.top = (bbox.top - wbox.top - 6) + 'px';
+    });
+    node.addEventListener('mouseleave', () => label.classList.remove('show'));
+  });
+}
+
+/* ---------- DNA SEQUENCE DECODER TYPEWRITER ---------- */
+function initDecoder(){
+  const el = document.getElementById('decoderLine');
+  const bases = ['A','T','C','G'];
+  let sequence = [];
+  for(let i=0;i<200;i++) sequence.push(bases[Math.floor(Math.random()*4)]);
+  let i = 0;
+  function typeNext(){
+    if(i >= sequence.length){ i = 0; el.innerHTML=''; }
+    const span = document.createElement('span');
+    span.className = 'base ' + sequence[i];
+    span.textContent = sequence[i];
+    el.appendChild(span);
+    i++;
+    if(el.children.length > 60) el.removeChild(el.firstChild);
+    setTimeout(typeNext, 85);
+  }
+  ScrollTrigger.create({ trigger:'#genetics', start:'top 75%', once:true, onEnter: typeNext });
+}
+
+/* ---------- TIMELINE DRAW + REVEAL ---------- */
+function initTimeline(){
+  const items = document.querySelectorAll('.timeline-item');
+  items.forEach((item, i) => {
+    ScrollTrigger.create({
+      trigger: item, start:'top 85%', once:true,
+      onEnter: () => gsap.to(item, { opacity:1, x:0, duration:0.7, ease:'power3.out' })
+    });
+  });
+  ScrollTrigger.create({
+    trigger: '.timeline', start:'top 80%', end:'bottom 60%', scrub:0.6,
+    onUpdate: self => {
+      document.getElementById('timelineFill').style.height = (self.progress * 100) + '%';
+    }
+  });
+}
+
+/* ---------- PARALLAX ATOMS ---------- */
+function initParallax(){
+  document.querySelectorAll('.atom').forEach(atom => {
+    gsap.to(atom, {
+      y: '+=80', ease:'none',
+      scrollTrigger: { trigger: atom, start:'top bottom', end:'bottom top', scrub:0.6 }
+    });
+  });
+}
+
+/* ---------- BUTTON ---------- */
+document.getElementById('exploreBtn').addEventListener('click', () => {
+  document.getElementById('anatomy').scrollIntoView({ behavior:'smooth' });
+});
+
+/* ---------- INIT ---------- */
+window.addEventListener('DOMContentLoaded', () => {
+  initLangSwitch();
+  initSectionHeadingReveals();
+  initCardReveals();
+  initTilt();
+  initOrganLabels();
+  initDecoder();
+  initTimeline();
+  initParallax();
+  runPreloader();
+});
+</script>
+</body>
+</html>
